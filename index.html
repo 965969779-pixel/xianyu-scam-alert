@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闲鱼买家骗子避雷查询</title>
+<style>
+:root {
+  --red: #e74c3c;
+  --red-dark: #c0392b;
+  --bg: #f0f2f5;
+  --white: #fff;
+  --text: #2c3e50;
+  --text2: #7f8c8d;
+  --border: #e1e4e8;
+  --yellow: #f39c12;
+  --green: #27ae60;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+}
+.container { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff; padding: 36px 0 32px; text-align: center;
+}
+.header h1 { font-size: 28px; font-weight: 700; }
+.header p { font-size: 14px; opacity: 0.85; margin-top: 6px; }
+
+/* Search */
+.search { margin: 24px 0 20px; }
+.search-box { display: flex; gap: 10px; }
+.search-box input {
+  flex: 1; padding: 14px 16px; font-size: 15px;
+  border: 2px solid var(--border); border-radius: 10px; outline: none;
+  transition: border-color .2s;
+}
+.search-box input:focus { border-color: var(--red); }
+.search-box button {
+  padding: 14px 28px; font-size: 15px; font-weight: 600;
+  color: #fff; background: var(--red); border: none;
+  border-radius: 10px; cursor: pointer; white-space: nowrap;
+  transition: background .2s;
+}
+.search-box button:hover { background: var(--red-dark); }
+.search-box button:active { transform: scale(.97); }
+.search-hint { font-size: 13px; color: var(--text2); margin-top: 6px; min-height: 20px; }
+
+/* Stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--white); border-radius: var(--radius);
+  padding: 22px 20px; text-align: center; box-shadow: var(--shadow);
+}
+.stat-card.danger { border-top: 3px solid var(--red); }
+.stat-card.dark { border-top: 3px solid var(--text); }
+.stat-card .num { font-size: 38px; font-weight: 700; }
+.stat-card.danger .num { color: var(--red); }
+.stat-card .label { font-size: 13px; color: var(--text2); display: block; margin-top: 2px; }
+
+/* Section title */
+.section-title {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.section-title h2 { font-size: 18px; font-weight: 600; }
+.back-btn {
+  font-size: 13px; color: var(--red); background: none;
+  border: 1px solid var(--red); border-radius: 8px; padding: 4px 12px; cursor: pointer;
+}
+.back-btn:hover { background: var(--red); color: #fff; }
+
+/* Cards */
+.card-list { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--white); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow); border-left: 4px solid var(--red);
+  transition: box-shadow .2s;
+}
+.card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+.card.pending { border-left-color: var(--yellow); }
+.card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+.card-id { font-size: 16px; font-weight: 700; word-break: break-all; }
+.badge {
+  display: inline-block; padding: 3px 12px; font-size: 12px;
+  font-weight: 600; border-radius: 20px; white-space: nowrap;
+}
+.badge-confirmed { background: #ffeaea; color: var(--red); }
+.badge-pending { background: #fef9e7; color: #b7950b; }
+.card-type {
+  display: inline-block; font-size: 12px; color: #fff;
+  background: var(--text2); padding: 2px 10px; border-radius: 4px; margin-bottom: 8px;
+}
+.card-desc { font-size: 14px; color: var(--text2); margin-bottom: 8px; line-height: 1.5; }
+.card-date { font-size: 12px; color: #b0b8c1; }
+
+/* No result */
+.no-result { text-align: center; padding: 56px 16px; display: none; }
+.no-result .icon { font-size: 56px; margin-bottom: 12px; }
+.no-result h3 { font-size: 18px; color: var(--green); margin-bottom: 8px; }
+.no-result p { font-size: 14px; color: var(--text2); }
+
+/* Footer */
+.footer {
+  text-align: center; padding: 28px 16px; font-size: 12px;
+  color: var(--text2); border-top: 1px solid var(--border); margin-top: 40px;
+}
+.footer a { color: var(--red); text-decoration: none; }
+
+/* Tips */
+.tips {
+  background: #fff8e1; border-radius: var(--radius); padding: 16px 20px;
+  margin-bottom: 24px; font-size: 13px; color: #8d6e00;
+}
+.tips strong { color: #e65100; }
+
+/* Submit button in title bar */
+.submit-btn {
+  font-size: 13px; color: #fff; background: var(--red);
+  border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  font-weight: 600; transition: background .2s;
+}
+.submit-btn:hover { background: var(--red-dark); }
+
+/* Modal */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 100;
+  align-items: center; justify-content: center; padding: 16px;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--white); border-radius: var(--radius);
+  padding: 28px 24px; width: 100%; max-width: 460px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+}
+.modal h3 { font-size: 18px; margin-bottom: 20px; }
+.modal label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+.modal input, .modal select, .modal textarea {
+  width: 100%; padding: 10px 14px; font-size: 14px;
+  border: 2px solid var(--border); border-radius: 8px; outline: none;
+  margin-bottom: 16px; font-family: inherit;
+  transition: border-color .2s;
+}
+.modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--red); }
+.modal textarea { resize: vertical; min-height: 100px; }
+.modal .btn-row { display: flex; gap: 10px; justify-content: flex-end; }
+.modal .btn-cancel {
+  padding: 10px 20px; font-size: 14px; color: var(--text2);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+}
+.modal .btn-save {
+  padding: 10px 24px; font-size: 14px; font-weight: 600;
+  color: #fff; background: var(--red); border: none; border-radius: 8px; cursor: pointer;
+}
+
+/* Delete btn on user-added cards */
+.card-del {
+  font-size: 12px; color: #999; background: none; border: none;
+  cursor: pointer; padding: 2px 6px; float: right; margin-top: 4px;
+}
+.card-del:hover { color: var(--red); }
+
+/* Mobile */
+@media (max-width: 480px) {
+  .header { padding: 28px 0 24px; }
+  .header h1 { font-size: 22px; }
+  .search-box { flex-direction: column; }
+  .search-box button { width: 100%; padding: 14px; }
+  .stat-card { padding: 16px 12px; }
+  .stat-card .num { font-size: 30px; }
+  .card { padding: 14px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="container">
+    <h1>🛡️ 闲鱼买家骗子避雷</h1>
+    <p>卖东西前查一查，远离问题买家</p>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 搜索 -->
+  <section class="search">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="输入闲鱼买家ID，例如：scammer_9527" autocomplete="off">
+      <button id="searchBtn">🔍 查询</button>
+    </div>
+    <p class="search-hint" id="searchHint">💡 支持模糊搜索，输入部分ID即可匹配</p>
+  </section>
+
+  <!-- 统计 -->
+  <section class="stats">
+    <div class="stat-card danger">
+      <span class="num" id="confirmedCount">0</span>
+      <span class="label">⚠️ 已确认问题买家</span>
+    </div>
+    <div class="stat-card dark">
+      <span class="num" id="totalCount">0</span>
+      <span class="label">📋 总计收录</span>
+    </div>
+  </section>
+
+  <!-- 安全提示 -->
+  <div class="tips" id="tipsBar">
+    <strong>🛡️ 卖家安全提醒：</strong>
+    发货前<strong>录好打包视频</strong>，保留商品细节照片。遇到<strong>到手刀</strong>坚持不退款，让平台介入。
+    贵重物品建议<strong>发顺丰保价</strong>，留存物流凭证。
+  </div>
+
+  <!-- 列表标题 -->
+  <div class="section-title" id="listTitle">
+    <h2>📋 最新买家骗子举报</h2>
+    <button class="submit-btn" id="openFormBtn">＋ 提交举报</button>
+  </div>
+  <div class="section-title" id="searchTitle" style="display:none;">
+    <h2 id="searchHeading"></h2>
+    <button class="back-btn" id="backBtn">← 返回全部列表</button>
+  </div>
+
+  <!-- 无结果 -->
+  <div class="no-result" id="noResult">
+    <div class="icon">✅</div>
+    <h3>未找到该买家的举报记录</h3>
+    <p>但交易仍需谨慎，建议仔细查看买家主页和评价</p>
+  </div>
+
+  <!-- 卡片列表 -->
+  <div class="card-list" id="cardList"></div>
+
+  <!-- 提交举报弹窗 -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3>📝 提交买家骗子举报</h3>
+      <label>闲鱼买家ID <span style="color:var(--red)">*</span></label>
+      <input type="text" id="formId" placeholder="输入买家的闲鱼ID">
+
+      <label>诈骗类型 <span style="color:var(--red)">*</span></label>
+      <select id="formType">
+        <option value="">请选择</option>
+        <option value="到手刀">到手刀</option>
+        <option value="调包">调包</option>
+        <option value="恶意退货">恶意退货</option>
+        <option value="虚假退货">虚假退货</option>
+        <option value="恶意差评">恶意差评</option>
+        <option value="敲诈勒索">敲诈勒索</option>
+        <option value="其他">其他</option>
+      </select>
+
+      <label>详细描述 <span style="color:var(--red)">*</span></label>
+      <textarea id="formDesc" placeholder="请详细描述事情经过，帮助其他卖家避雷"></textarea>
+
+      <label>发生日期</label>
+      <input type="date" id="formDate">
+
+      <div class="btn-row">
+        <button class="btn-cancel" id="cancelBtn">取消</button>
+        <button class="btn-save" id="saveBtn">提交举报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p>数据由社区维护，仅供参考。发现错误请在 <a href="https://github.com/965969779像素/xianyu-scam-alert/issues" target="_blank">GitHub 提交反馈</a></p>
+  </footer>
+
+</main>
+
+<script>
+// ============================================================
+// 📝 内置买家骗子数据库 — 基础数据
+// ============================================================
+var builtinData = [
+  {
+    id: 'lovegucheng',
+    type: '到手刀',
+    desc: '卖了一台自用相机，买家收到后各种挑毛病说镜头有划痕、快门声音不对，要求降价500元。拒绝后对方申请退款，拖了半个月才解决。后来发现这人主页评价里好多卖家都反映同样情况。',
+    date: '2026-07-26',
+    confirmed: true
+  },
+  {
+    id: 'tb8899231',
+    type: '调包',
+    desc: '卖了一个全新的机械键盘，买家收到后声称"收到的不是这款"，并上传了一张破旧键盘的照片。幸好发货前录制了打包视频和序列号，客服介入后判定买家恶意退货。',
+    date: '2026-07-24',
+    confirmed: true
+  },
+  {
+    id: '淘淘乐小玩家',
+    type: '恶意退货',
+    desc: '买家拍下一件衣服，穿了一周后以"颜色和图片不符"为由申请退货。退回的衣服有明显穿过的痕迹和香水味，吊牌也被拆了。平台介入后虽然退款了但折腾了大半个月。',
+    date: '2026-07-22',
+    confirmed: true
+  },
+  {
+    id: 'kk_2024_buyer',
+    type: '虚假退货',
+    desc: '卖了iPhone 14，买家申请退货退款，结果寄回来一个空盒子。联系快递核实重量发现退回的包裹重量和发出的不符，最终平台判卖家胜诉。怀疑是惯犯。',
+    date: '2026-07-20',
+    confirmed: true
+  },
+  {
+    id: '风中的蒲公英_w',
+    type: '到手刀',
+    desc: '卖了一个二手包，发货前拍了细节照片。买家收到后说有"色差和瑕疵"，实际是想砍价300。坚持不同意退款，对方拖到自动确认收货才消停。建议各位卖家提前说明二手物品不退不换。',
+    date: '2026-07-18',
+    confirmed: true
+  },
+  {
+    id: 'superbuyer007',
+    type: '恶意差评',
+    desc: '交易过程正常，买家收到货后就给了差评，然后私下联系说"给100块钱改好评"。这种恶意差评勒索在闲鱼上越来越多，大家注意。',
+    date: '2026-07-15',
+    confirmed: true
+  },
+  {
+    id: '小新的杂货铺粉丝',
+    type: '调包',
+    desc: '卖了一个手办，买家收到后说物品损坏要求退货。退回的商品明显不是原来那个，颜色和做工都不一样。目前还在维权中，提醒各位卖家贵重物品一定要拍序列号。',
+    date: '2026-07-10',
+    confirmed: false
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '到手刀',
+    desc: '出了一套闲置的鸟笼和配套喂养设备，发货前拍了详细的视频和照片。买家收到后开始各种挑刺，说笼子有锈迹、喂食器有划痕，要求降价200元。实际发货前确认过物品完好，对方就是专门到手刀的。拒绝退款后对方一直拖着不确认收货，拖到系统自动确认。建议各位卖家注意这个买家。',
+    date: '2026-06-18',
+    confirmed: true
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '恶意退货',
+    desc: '买家拍了一对虎皮鹦鹉种鸟，养了快一个月突然申请退货，说"鸟不亲人"，要求全额退款。鹦鹉是活体宠物，养了快一个月才退明显不合理，而且买家也拿不出任何健康问题的证据。闲鱼活体交易一般不退不换，提醒大家交易前说明清楚。',
+    date: '2026-05-22',
+    confirmed: true
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '恶意差评',
+    desc: '正常完成交易后对方直接给了差评，然后私下发消息说"我知道你还有其他鸟在卖，给200块我就改好评"。拒绝了之后对方又用小号来骚扰，明显是职业差评勒索的。',
+    date: '2026-04-10',
+    confirmed: false
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '调包',
+    desc: '卖了一双AJ1倒钩联名，发货前拍了鞋舌内侧的防伪码。买家收到后说"鞋子不对"，上传了一双明显是高仿的鞋子的照片。幸亏发货前录了完整的打包视频和鞋子细节图，客服比对后判定买家恶意调包。这人应该是专门用高仿调包正品球鞋的。',
+    date: '2026-03-15',
+    confirmed: true
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '到手刀',
+    desc: '卖了一双Yeezy 350，买家收到后说鞋底有磨损、鞋盒破损，要求降价300。实际发货前鞋子几乎是全新的，鞋盒也只是正常运输痕迹。拒绝后对方申请平台介入，拖了三周才解决。平台最终判定卖家无责，但时间成本太高了。',
+    date: '2026-02-28',
+    confirmed: true
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '虚假退货',
+    desc: '出了一双限量Dunk SB，买家申请退货退款，寄回来的盒子里装的是两双烂拖鞋。幸好发货时快递称过重量，退回包裹重量明显不对，平台判卖家胜诉。这人手法老练，怀疑是专业鞋圈骗子。',
+    date: '2026-01-20',
+    confirmed: true
+  },
+  {
+    id: '家养优选精品鹦鹉',
+    type: '到手刀',
+    desc: '挂了双二手实战篮球鞋（科比系列），买家收到后各种找茬说鞋底氧化发黄、跟描述不符，要砍价150。发货前明确拍了鞋底照片对方也确认过，收到货就变脸。提醒鞋圈卖家这人是惯犯，多个鞋友群都挂过他。',
+    date: '2025-12-05',
+    confirmed: true
+  }
+];
+
+// ============================================================
+// 🔧 加载用户提交的数据（localStorage）
+// ============================================================
+var STORAGE_KEY = 'xianyu_scam_user_data';
+
+function loadUserData() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveUserData(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    alert('保存失败！可能浏览器存储已满，请清理一些数据。');
+  }
+}
+
+// 合并数据源：内置 + 用户提交
+function getAllData() {
+  var userData = loadUserData();
+  // 用户提交的新数据排前面
+  return userData.concat(builtinData);
+}
+
+// ===== DOM =====
+var $ = function(s) { return document.querySelector(s); };
+var searchInput = $('#searchInput');
+var searchBtn = $('#searchBtn');
+var searchHint = $('#searchHint');
+var confirmedCount = $('#confirmedCount');
+var totalCount = $('#totalCount');
+var cardList = $('#cardList');
+var noResult = $('#noResult');
+var listTitle = $('#listTitle');
+var searchTitle = $('#searchTitle');
+var searchHeading = $('#searchHeading');
+var backBtn = $('#backBtn');
+
+// Modal
+var openFormBtn = $('#openFormBtn');
+var modalOverlay = $('#modalOverlay');
+var cancelBtn = $('#cancelBtn');
+var saveBtn = $('#saveBtn');
+var formId = $('#formId');
+var formType = $('#formType');
+var formDesc = $('#formDesc');
+var formDate = $('#formDate');
+
+// ===== 工具函数 =====
+function esc(s) {
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function truncate(s, n) {
+  return s.length <= n ? s : s.slice(0, n) + '...';
+}
+
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+// ===== 渲染 =====
+function cardHTML(r, isUserAdded) {
+  var delBtn = isUserAdded
+    ? '<button class="card-del" data-id="' + esc(r.id) + '" data-date="' + esc(r.date) + '">🗑 删除</button>'
+    : '';
+  return (
+    '<article class="card' + (r.confirmed ? '' : ' pending') + '">' +
+      '<div class="card-top">' +
+        '<span class="card-id">🚫 买家ID：' + esc(r.id) + '</span>' +
+        '<span class="badge ' + (r.confirmed ? 'badge-confirmed' : 'badge-pending') + '">' +
+          (r.confirmed ? '已确认' : '待核实') +
+        '</span>' +
+      '</div>' +
+      '<span class="card-type">' + esc(r.type) + '</span>' +
+      '<p class="card-desc">' + esc(truncate(r.desc, 200)) + '</p>' +
+      '<time class="card-date">📅 ' + esc(r.date) + '</time>' +
+      delBtn +
+    '</article>'
+  );
+}
+
+function renderList(data, userData) {
+  if (data.length === 0) {
+    cardList.innerHTML = '<p style="text-align:center;color:#999;padding:32px;">暂无数据</p>';
+    return;
+  }
+  // 标记哪些是用户添加的（可删除）
+  var userIds = {};
+  userData.forEach(function(r) {
+    userIds[r.id + '|' + r.date] = true;
+  });
+  cardList.innerHTML = data.map(function(r) {
+    return cardHTML(r, userIds[r.id + '|' + r.date]);
+  }).join('');
+
+  // 绑定删除按钮事件
+  var delBtns = cardList.querySelectorAll('.card-del');
+  delBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      deleteUserEntry(btn.dataset.id, btn.dataset.date);
+    });
+  });
+}
+
+function updateStats(data) {
+  confirmedCount.textContent = data.filter(function(r) { return r.confirmed; }).length;
+  totalCount.textContent = data.length;
+}
+
+function refreshView(data) {
+  var userData = loadUserData();
+  renderList(data, userData);
+  updateStats(data);
+}
+
+// ===== 搜索 =====
+function search(query) {
+  var q = query.trim().toLowerCase();
+  var all = getAllData();
+  return all.filter(function(r) {
+    return r.id.toLowerCase().indexOf(q) !== -1 ||
+           r.type.toLowerCase().indexOf(q) !== -1 ||
+           r.desc.toLowerCase().indexOf(q) !== -1;
+  });
+}
+
+function doSearch() {
+  var q = searchInput.value.trim();
+  if (!q) {
+    searchHint.textContent = '💡 请输入闲鱼买家ID进行查询';
+    return;
+  }
+  var results = search(q);
+  searchHint.textContent = '';
+  noResult.style.display = results.length ? 'none' : 'block';
+  listTitle.style.display = results.length ? 'none' : 'block';
+  searchTitle.style.display = results.length ? 'flex' : 'none';
+  searchHeading.textContent = '🔍 搜索 "' + esc(q) + '" — ' + results.length + ' 条结果';
+  refreshView(results);
+}
+
+function backToList() {
+  searchInput.value = '';
+  searchHint.textContent = '💡 支持模糊搜索，输入部分ID即可匹配';
+  noResult.style.display = 'none';
+  listTitle.style.display = 'block';
+  searchTitle.style.display = 'none';
+  refreshView(getAllData());
+}
+
+// ===== 弹窗 =====
+function openModal() {
+  modalOverlay.classList.add('show');
+  formDate.value = todayStr();
+  formId.focus();
+}
+
+function closeModal() {
+  modalOverlay.classList.remove('show');
+  formId.value = '';
+  formType.value = '';
+  formDesc.value = '';
+  formDate.value = '';
+}
+
+function submitForm() {
+  var id = formId.value.trim();
+  var type = formType.value;
+  var desc = formDesc.value.trim();
+  var date = formDate.value || todayStr();
+
+  if (!id) { alert('请输入买家ID'); formId.focus(); return; }
+  if (!type) { alert('请选择诈骗类型'); formType.focus(); return; }
+  if (!desc) { alert('请输入详细描述'); formDesc.focus(); return; }
+
+  var userData = loadUserData();
+  userData.unshift({
+    id: id,
+    type: type,
+    desc: desc,
+    date: date,
+    confirmed: false  // 用户提交的默认标记为待核实
+  });
+  saveUserData(userData);
+
+  closeModal();
+  refreshView(getAllData());
+  searchHint.textContent = '✅ 举报已提交！可在列表中查看';
+}
+
+// ===== 删除 =====
+function deleteUserEntry(id, date) {
+  if (!confirm('确定要删除 "' + id + '" 这条举报记录吗？')) return;
+  var userData = loadUserData();
+  userData = userData.filter(function(r) {
+    return !(r.id === id && r.date === date);
+  });
+  saveUserData(userData);
+  refreshView(getAllData());
+}
+
+// ===== 事件 =====
+searchBtn.addEventListener('click', doSearch);
+searchInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doSearch();
+});
+searchInput.addEventListener('input', function() {
+  if (!searchInput.value.trim()) backToList();
+});
+backBtn.addEventListener('click', backToList);
+openFormBtn.addEventListener('click', openModal);
+cancelBtn.addEventListener('click', closeModal);
+saveBtn.addEventListener('click', submitForm);
+modalOverlay.addEventListener('click', function(e) {
+  if (e.target === modalOverlay) closeModal();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && modalOverlay.classList.contains('show')) closeModal();
+});
+
+// ===== 初始化 =====
+(function init() {
+  formDate.value = todayStr();
+  refreshView(getAllData());
+})();
+</script>
+
+</body>
+</html>
